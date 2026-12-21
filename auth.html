@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسار — الحساب</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container" style="max-width:520px;margin:32px auto;padding:0 16px;">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h2 id="pageTitle" style="margin:0;">تسجيل الدخول وإنشاء حساب</h2>
+        <button type="button" id="langToggle" class="btn-ghost">EN</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button type="button" id="tabLogin" class="btn" style="flex:1;">تسجيل الدخول</button>
+        <button type="button" id="tabSignup" class="btn-ghost" style="flex:1;">إنشاء حساب</button>
+      </div>
+
+      <form id="authForm">
+        <div id="fullNameGroup" style="margin-bottom:12px;display:none;">
+          <label id="fullNameLabel" for="fullName">الاسم الكامل</label>
+          <input id="fullName" type="text" placeholder="علي عبدالحميد" style="width:100%;" />
+        </div>
+
+        <div id="roleGroup" style="margin-bottom:12px;display:none;">
+          <label id="roleLabel" for="role">الدور</label>
+          <select id="role" style="width:100%;">
+            <option id="optStudent" value="student">طالب / خريج</option>
+            <option id="optOwner" value="owner">صاحب نشاط تجاري</option>
+            <option id="optAdmin" value="admin">صاحب المنصة (Admin)</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label id="emailLabel" for="email">البريد الإلكتروني</label>
+          <input id="email" type="email" required placeholder="example@gmail.com" style="width:100%;" />
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label id="passwordLabel" for="password">كلمة المرور</label>
+          <input id="password" type="password" required placeholder="••••••••" style="width:100%;" />
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn" style="width:100%;">تسجيل الدخول</button>
+      </form>
+
+      <div id="sessionBox" style="margin-top:16px;display:none;">
+        <p id="sessionText" style="margin-bottom:8px;font-weight:600;"></p>
+        <button type="button" id="logoutBtn" class="btn-ghost" style="width:100%;">تسجيل الخروج</button>
+      </div>
+
+      <p id="feedback" role="status" style="margin-top:12px;font-weight:600;"></p>
+    </div>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="storage.js"></script>
+  <script src="supabase-client.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    (function () {
+      const sb =
+        typeof masarSupabase !== "undefined"
+          ? masarSupabase
+          : window.masarSupabaseClient || window.sb || null;
+
+      const texts = {
+        ar: {
+          title: "مسار — الحساب",
+          pageTitle: "تسجيل الدخول وإنشاء حساب",
+          toggle: "EN",
+          tabLogin: "تسجيل الدخول",
+          tabSignup: "إنشاء حساب",
+          fullName: "الاسم الكامل",
+          fullNamePh: "علي عبدالحميد",
+          role: "الدور",
+          student: "طالب / خريج",
+          owner: "صاحب نشاط تجاري",
+          admin: "صاحب المنصة (Admin)",
+          email: "البريد الإلكتروني",
+          password: "كلمة المرور",
+          submitLogin: "تسجيل الدخول",
+          submitSignup: "إنشاء حساب",
+          logout: "تسجيل الخروج",
+          loading: "جاري المعالجة...",
+          loginSuccess: "تم تسجيل الدخول بنجاح.",
+          signupSuccess: "تم إنشاء الحساب بنجاح.",
+          logoutSuccess: "تم تسجيل الخروج.",
+          missingFields: "من فضلك أدخل البريد الإلكتروني وكلمة المرور.",
+          wrongPassword: "كلمة المرور غير صحيحة.",
+          emailExists: "هذا البريد مسجل بالفعل، يمكنك تسجيل الدخول.",
+          sessionLabel: "أنت مسجل الدخول حالياً:"
+        },
+        en: {
+          title: "Masar — Account",
+          pageTitle: "Sign In & Create Account",
+          toggle: "AR",
+          tabLogin: "Sign In",
+          tabSignup: "Sign Up",
+          fullName: "Full Name",
+          fullNamePh: "Ali Abdelhameid",
+          role: "Role",
+          student: "Student / Graduate",
+          owner: "Business Owner",
+          admin: "Platform Owner (Admin)",
+          email: "Email Address",
+          password: "Password",
+          submitLogin: "Sign In",
+          submitSignup: "Create Account",
+          logout: "Log Out",
+          loading: "Processing...",
+          loginSuccess: "Signed in successfully.",
+          signupSuccess: "Account created successfully.",
+          logoutSuccess: "Signed out successfully.",
+          missingFields: "Please enter email and password.",
+          wrongPassword: "Incorrect password.",
+          emailExists: "This email is already registered. Please sign in.",
+          sessionLabel: "Currently signed in as:"
+        }
+      };
+
+      let lang = localStorage.getItem("masar_lang") === "en" ? "en" : "ar";
+      let mode = "login";
+
+      const langToggle = document.getElementById("langToggle");
+      const tabLogin = document.getElementById("tabLogin");
+      const tabSignup = document.getElementById("tabSignup");
+      const fullNameGroup = document.getElementById("fullNameGroup");
+      const roleGroup = document.getElementById("roleGroup");
+      const fullNameInput = document.getElementById("fullName");
+      const roleSelect = document.getElementById("role");
+      const emailInput = document.getElementById("email");
+      const passwordInput = document.getElementById("password");
+      const submitBtn = document.getElementById("submitBtn");
+      const authForm = document.getElementById("authForm");
+      const sessionBox = document.getElementById("sessionBox");
+      const sessionText = document.getElementById("sessionText");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const feedback = document.getElementById("feedback");
+
+      function t() {
+        return texts[lang];
+      }
+
+      function applyLanguage() {
+        const tr = t();
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+        document.title = tr.title;
+        document.getElementById("pageTitle").textContent = tr.pageTitle;
+        langToggle.textContent = tr.toggle;
+        tabLogin.textContent = tr.tabLogin;
+        tabSignup.textContent = tr.tabSignup;
+        document.getElementById("fullNameLabel").textContent = tr.fullName;
+        fullNameInput.placeholder = tr.fullNamePh;
+        document.getElementById("roleLabel").textContent = tr.role;
+        document.getElementById("optStudent").textContent = tr.student;
+        document.getElementById("optOwner").textContent = tr.owner;
+        document.getElementById("optAdmin").textContent = tr.admin;
+        document.getElementById("emailLabel").textContent = tr.email;
+        document.getElementById("passwordLabel").textContent = tr.password;
+        logoutBtn.textContent = tr.logout;
+        updateModeUI();
+        renderSessionBox();
+      }
+
+      function updateModeUI() {
+        const tr = t();
+        const isSignup = mode === "signup";
+        fullNameGroup.style.display = isSignup ? "block" : "none";
+        roleGroup.style.display = isSignup ? "block" : "none";
+        fullNameInput.required = isSignup;
+        submitBtn.textContent = isSignup ? tr.submitSignup : tr.submitLogin;
+        tabLogin.className = isSignup ? "btn-ghost" : "btn";
+        tabSignup.className = isSignup ? "btn" : "btn-ghost";
+      }
+
+      function readUsers() {
+        const keys = ["masar_users", "users", "masarUsers"];
+        for (const k of keys) {
+          try {
+            const val = JSON.parse(localStorage.getItem(k) || "null");
+            if (Array.isArray(val)) return { key: k, list: val };
+          } catch (e) {}
+        }
+        return { key: "masar_users", list: [] };
+      }
+
+      function saveUsers(key, list) {
+        localStorage.setItem(key, JSON.stringify(list));
+      }
+
+      function getStoredCurrentUser() {
+        try {
+          return JSON.parse(localStorage.getItem("masar_current_user") || "null");
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setSessionUser(user) {
+        localStorage.setItem("masar_current_user", JSON.stringify(user));
+        if (typeof setCurrentUser === "function") {
+          try {
+            setCurrentUser(user);
+          } catch (e) {}
+        }
+      }
+
+      function redirectByRole(user) {
+        const role = String((user && user.role) || "student").trim().toLowerCase();
+        if (role === "owner" || role === "business" || role === "employer") {
+          window.location.replace("business.html");
+        } else {
+          window.location.replace("profile.html");
+        }
+      }
+
+      function renderSessionBox() {
+        const current = getStoredCurrentUser();
+        if (current && current.email) {
+          sessionBox.style.display = "block";
+          sessionText.textContent = `${t().sessionLabel} ${current.email} (${current.role || "student"})`;
+        } else {
+          sessionBox.style.display = "none";
+          sessionText.textContent = "";
+        }
+      }
+
+      langToggle.addEventListener("click", () => {
+        lang = lang === "ar" ? "en" : "ar";
+        localStorage.setItem("masar_lang", lang);
+        applyLanguage();
+      });
+
+      tabLogin.addEventListener("click", () => {
+        mode = "login";
+        feedback.textContent = "";
+        updateModeUI();
+      });
+
+      tabSignup.addEventListener("click", () => {
+        mode = "signup";
+        feedback.textContent = "";
+        updateModeUI();
+      });
+
+      authForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const tr = t();
+        const email = emailInput.value.trim().toLowerCase();
+        const password = passwordInput.value;
+
+        if (!email || !password) {
+          feedback.textContent = tr.missingFields;
+          return;
+        }
+
+        submitBtn.disabled = true;
+        feedback.textContent = tr.loading;
+
+        try {
+          if (sb && sb.auth) {
+            if (mode === "signup") {
+              const fullName = fullNameInput.value.trim() || email.split("@")[0];
+              const role = roleSelect.value || "student";
+              const { data, error } = await sb.auth.signUp({
+                email,
+                password,
+                options: { data: { full_name: fullName, role } }
+              });
+              if (!error && data && data.user) {
+                const user = { userId: data.user.id, name: fullName, email, role };
+                setSessionUser(user);
+                feedback.textContent = tr.signupSuccess;
+                redirectByRole(user);
+                return;
+              }
+            } else {
+              const { data, error } = await sb.auth.signInWithPassword({ email, password });
+              if (!error && data && data.user) {
+                const meta = data.user.user_metadata || {};
+                const user = {
+                  userId: data.user.id,
+                  name: meta.full_name || meta.name || email.split("@")[0],
+                  email,
+                  role: meta.role || "student"
+                };
+                setSessionUser(user);
+                feedback.textContent = tr.loginSuccess;
+                redirectByRole(user);
+                return;
+              }
+            }
+          }
+        } catch (err) {}
+
+        const { key, list } = readUsers();
+
+        if (mode === "signup") {
+          const exists = list.some((u) => String(u.email || "").trim().toLowerCase() === email);
+          if (exists) {
+            feedback.textContent = tr.emailExists;
+            submitBtn.disabled = false;
+            return;
+          }
+
+          const fullName = fullNameInput.value.trim() || email.split("@")[0];
+          const role = roleSelect.value || "student";
+          const newUser = {
+            userId: `${role}-${Date.now()}`,
+            name: fullName,
+            email,
+            password,
+            role
+          };
+          list.push(newUser);
+          saveUsers(key, list);
+          setSessionUser(newUser);
+          feedback.textContent = tr.signupSuccess;
+          redirectByRole(newUser);
+        } else {
+          const existing = list.find((u) => String(u.email || "").trim().toLowerCase() === email);
+          if (existing) {
+            if (existing.password && existing.password !== password) {
+              feedback.textContent = tr.wrongPassword;
+              submitBtn.disabled = false;
+              return;
+            }
+            setSessionUser(existing);
+            feedback.textContent = tr.loginSuccess;
+            redirectByRole(existing);
+          } else {
+            const localUser = {
+              userId: `student-${Date.now()}`,
+              name: email.split("@")[0],
+              email,
+              role: "student"
+            };
+            setSessionUser(localUser);
+            feedback.textContent = tr.loginSuccess;
+            redirectByRole(localUser);
+          }
+        }
+
+        submitBtn.disabled = false;
+      });
+
+      logoutBtn.addEventListener("click", async () => {
+        try {
+          if (sb && sb.auth) {
+            await sb.auth.signOut();
+          }
+        } catch (e) {}
+        localStorage.removeItem("masar_current_user");
+        renderSessionBox();
+        feedback.textContent = t().logoutSuccess;
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        if (typeof renderChrome === "function") {
+          renderChrome("auth.html");
+        }
+        applyLanguage();
+      });
+    })();
+  </script>
+  <script src="account-privacy.js"></script>
+</body>
+</html>

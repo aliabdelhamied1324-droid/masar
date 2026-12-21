@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masar — Security & Docs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card">
+      <h1 id="pageTitle"></h1>
+      <p class="muted" id="subtitle"></p>
+      <ul class="stack-list" id="points"></ul>
+    </section>
+
+    <section class="card">
+      <h2 id="indexTitle"></h2>
+      <ul class="stack-list" id="screensIndex"></ul>
+      <p class="muted" style="margin-top: 14px;">
+        <span id="formLabel"></span>
+        <a href="https://forms.cloud.microsoft/r/MEpVeFUenU" target="_blank" rel="noopener">https://forms.cloud.microsoft/r/MEpVeFUenU</a>
+      </p>
+    </section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    renderChrome("security.html");
+    const isEn = getLang() === "en";
+
+    document.getElementById("pageTitle").textContent = isEn
+      ? "Masar Documentation, Security & Scalability"
+      : "توثيق منصة مسار والأمان السيبراني وقابلية التوسع";
+    document.getElementById("subtitle").textContent = isEn
+      ? "Architecture summary for the 11-screen prototype aligned with Future Digital Makers Hackathon requirements."
+      : "ملخص معمارية النموذج الأولي المكون من 11 شاشة والمطابق لمتطلبات هاكثون ملتقى صنّاع المستقبل الرقمي.";
+
+    const points = isEn
+      ? [
+          "Data segregation: Separates user-published tasks (masar_user_tasks_v2) from demo tasks (masar_demo_tasks_v2).",
+          "Role-based deletion: Only the task owner or admin can delete a task.",
+          "Input hygiene: Sanitizes text and escapes HTML via sanitizeText and escapeHtml.",
+          "Scalability: Ready to migrate localStorage to a backend database, API, authentication, and business verification.",
+          "Hackathon compliance: Uses Odoo - Felo Website for initial submission before December 31, 2026."
+        ]
+      : [
+          "فصل البيانات: عزل المهام المنشورة (masar_user_tasks_v2) عن العرض التجريبي (masar_demo_tasks_v2).",
+          "ضوابط الصلاحيات: حذف المهمة متاح لصاحبها أو للمشرف (admin) فقط.",
+          "الأمان المبدئي: تنظيف المدخلات وتهريب HTML عبر sanitizeText وescapeHtml.",
+          "قابلية التوسع: جاهز للترحيل إلى قاعدة بيانات وواجهة API وتوثيق للأنشطة التجارية.",
+          "مطابقة الهاكثون: استخدام Odoo - Felo Website في التقديم الأولي قبل 31 ديسمبر 2026."
+        ];
+
+    document.getElementById("points").innerHTML = points.map((p) => `<li>${escapeHtml(p)}</li>`).join("");
+    document.getElementById("indexTitle").textContent = isEn ? "11-Screen Index" : "فهرس الشاشات الـ 11";
+    document.getElementById("formLabel").textContent = isEn ? "Official submission form: " : "نموذج التقديم الرسمي: ";
+
+    const files = [
+      ["index.html", "nav.index"],
+      ["opportunities.html", "nav.opportunities"],
+      ["details.html", "nav.opportunities"],
+      ["task.html", "nav.task"],
+      ["tracker.html", "nav.tracker"],
+      ["profile.html", "nav.profile"],
+      ["business.html", "nav.business"],
+      ["messages.html", "nav.messages"],
+      ["impact.html", "nav.impact"],
+      ["security.html", "nav.security"],
+      ["auth.html", "nav.auth"]
+    ];
+
+    document.getElementById("screensIndex").innerHTML = files
+      .map(([href, key], i) => `<li>${i + 1}. <a href="${href}">${href}</a> — ${escapeHtml(t(key))}</li>`)
+      .join("");
+  </script>
+</body>
+</html>

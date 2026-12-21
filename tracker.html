@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masar — Task Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <h1 id="pageTitle"></h1>
+          <p id="userInfo" class="muted"></p>
+        </div>
+        <button id="resetDemoBtn" class="btn-ghost" type="button"></button>
+      </div>
+
+      <p id="msg" class="feedback"></p>
+      <div id="tasksList" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    renderChrome("tracker.html");
+    const isEn = getLang() === "en";
+    const tasksList = document.getElementById("tasksList");
+    const userInfo = document.getElementById("userInfo");
+    const msg = document.getElementById("msg");
+    const STATUSES = ["متاحة", "منشورة", "قيد التنفيذ", "مكتملة"];
+    const STATUS_LABELS = {
+      "متاحة": isEn ? "Available" : "متاحة",
+      "منشورة": isEn ? "Published" : "منشورة",
+      "قيد التنفيذ": isEn ? "In Progress" : "قيد التنفيذ",
+      "مكتملة": isEn ? "Completed" : "مكتملة"
+    };
+
+    document.getElementById("pageTitle").textContent = isEn ? "Task & Execution Tracker" : "متابعة المهام والتنفيذ";
+    document.getElementById("resetDemoBtn").textContent = isEn ? "Reset Demo Data Only" : "إعادة ضبط العرض التجريبي فقط";
+
+    function render() {
+      const user = getCurrentUser();
+      userInfo.textContent = isEn
+        ? `Current account: ${user.name} (${user.role}) — Deletion is restricted to owner or admin.`
+        : `الحساب الحالي: ${user.name} (${user.role}) — الحذف متاح لصاحب المهمة أو المشرف فقط.`;
+
+      const tasks = getAllTasks();
+      if (!tasks.length) {
+        tasksList.innerHTML = `<p class="muted">${isEn ? "No tasks available." : "لا توجد مهام حالياً."}</p>`;
+        return;
+      }
+
+      tasksList.innerHTML = tasks.map((task) => {
+        const allowDelete = canDeleteTask(task, user);
+        const tag = task.isDemo ? (isEn ? "Demo" : "تجريبي") : (isEn ? "Published" : "منشور");
+        const options = STATUSES.map(
+          (st) => `<option value="${st}" ${task.status === st ? "selected" : ""}>${escapeHtml(STATUS_LABELS[st])}</option>`
+        ).join("");
+
+        return `
+          <article class="task-item">
+            <div>
+              <strong>${escapeHtml(task.title)}</strong>
+              <div class="muted">${escapeHtml(task.city)} • ${escapeHtml(task.type)} • ${escapeHtml(task.budget)} • ${escapeHtml(task.ownerName)} [${tag}]</div>
+            </div>
+            <div class="filters">
+              <select data-status-id="${escapeHtml(task.id)}">${options}</select>
+              ${allowDelete ? `<button class="btn-ghost" type="button" data-del-id="${escapeHtml(task.id)}">${isEn ? "Delete" : "حذف"}</button>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    tasksList.addEventListener("change", (e) => {
+      const id = e.target.getAttribute("data-status-id");
+      if (!id) return;
+      const res = updateTaskStatus(id, e.target.value);
+      msg.textContent = res.ok ? (isEn ? "Status updated." : "تم تحديث حالة المهمة.") : res.error;
+      render();
+    });
+
+    tasksList.addEventListener("click", (e) => {
+      const id = e.target.getAttribute("data-del-id");
+      if (!id) return;
+      const res = deleteTask(id);
+      msg.textContent = res.ok ? (isEn ? "Task deleted." : "تم حذف المهمة.") : res.error;
+      render();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      resetDemoTasksOnly();
+      msg.textContent = isEn
+        ? "Demo tasks reset; published user tasks remain intact."
+        : "تمت إعادة ضبط المهام التجريبية فقط، والمهام المنشورة بقيت كما هي.";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

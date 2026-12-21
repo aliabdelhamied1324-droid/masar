@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مسار — Masar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card hero">
+      <h1 id="homeTitle"></h1>
+      <p class="muted" id="homeDesc"></p>
+      <div class="filters">
+        <a class="btn-primary" href="opportunities.html" id="exploreBtn"></a>
+        <a class="btn-secondary" href="task.html" id="publishBtn"></a>
+        <a class="btn-ghost" href="security.html" id="hackathonBtn"></a>
+      </div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <h2 id="latestTitle"></h2>
+        <a class="btn-ghost" href="opportunities.html" id="viewAll"></a>
+      </div>
+      <div id="latestTasks" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    renderChrome("index.html");
+
+    document.getElementById("homeTitle").textContent = t("homeTitle");
+    document.getElementById("homeDesc").textContent = t("homeDesc");
+    document.getElementById("exploreBtn").textContent = t("exploreBtn");
+    document.getElementById("publishBtn").textContent = t("publishBtn");
+    document.getElementById("hackathonBtn").textContent = t("hackathonBtn");
+    document.getElementById("latestTitle").textContent = t("latestTitle");
+    document.getElementById("viewAll").textContent = t("viewAll");
+
+    const tasks = getAllTasks();
+    const apps = getApplications();
+    const reviews = getReviews();
+    const avg = reviews.length
+      ? (reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / reviews.length).toFixed(1)
+      : "5.0";
+
+    document.getElementById("stats").innerHTML = `
+      <div class="stat"><strong>${tasks.length}</strong><span class="muted">${escapeHtml(t("statTasks"))}</span></div>
+      <div class="stat"><strong>${apps.length}</strong><span class="muted">${escapeHtml(t("statApps"))}</span></div>
+      <div class="stat"><strong>${avg} / 5</strong><span class="muted">${escapeHtml(t("statRating"))}</span></div>
+      <div class="stat"><strong>11</strong><span class="muted">${escapeHtml(t("statScreens"))}</span></div>
+    `;
+
+    document.getElementById("latestTasks").innerHTML = tasks.slice(0, 3).map((task) => `
+      <article class="task-item">
+        <div>
+          <strong>${escapeHtml(task.title)}</strong>
+          <div class="muted">${escapeHtml(task.city)} • ${escapeHtml(task.type)} • ${escapeHtml(task.budget)} • ${escapeHtml(task.ownerName)}</div>
+        </div>
+        <a class="btn-secondary" href="details.html?id=${encodeURIComponent(task.id)}">${escapeHtml(t("detailsBtn"))}</a>
+      </article>
+    `).join("");
+  </script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masar — Businesses</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card">
+      <h1 id="pageTitle"></h1>
+      <p class="muted" id="subtitle"></p>
+      <div id="orgsList" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    (function () {
+      if (typeof renderChrome === "function") {
+        renderChrome("business.html");
+      }
+
+      const isEn = typeof getLang === "function" && getLang() === "en";
+      const safeEscape = typeof escapeHtml === "function"
+        ? escapeHtml
+        : (v) => String(v ?? "");
+
+      const pageTitle = document.getElementById("pageTitle");
+      const subtitle = document.getElementById("subtitle");
+      const orgsList = document.getElementById("orgsList");
+
+      if (pageTitle) {
+        pageTitle.textContent = isEn
+          ? "Participating Businesses & Shops"
+          : "الأنشطة التجارية والمحلات المشاركة";
+      }
+
+      if (subtitle) {
+        subtitle.textContent = isEn
+          ? "Quick view of active entities in Assiut and Sohag and their linked tasks."
+          : "عرض سريع للجهات النشطة في أسيوط وسوهاج وعدد المهام المرتبطة بكل جهة.";
+      }
+
+      if (!orgsList) return;
+
+      if (typeof getAllTasks !== "function") {
+        orgsList.innerHTML = `<p class="muted">${isEn ? "Storage module is not loaded." : "ملف التخزين غير محمّل."}</p>`;
+        return;
+      }
+
+      const tasks = getAllTasks();
+      const orgsMap = new Map();
+
+      tasks.forEach((task) => {
+        const name = safeEscape(task.ownerName || (isEn ? "Local Entity" : "جهة محلية"));
+        const city = safeEscape(task.city || (isEn ? "Upper Egypt" : "الصعيد"));
+        const current = orgsMap.get(name) || { name, city, count: 0 };
+        current.count += 1;
+        orgsMap.set(name, current);
+      });
+
+      const orgs = Array.from(orgsMap.values());
+
+      orgsList.innerHTML = orgs.length
+        ? orgs.map((org) => `
+            <article class="task-item">
+              <div>
+                <strong>${org.name}</strong>
+                <div class="muted">${isEn ? "Governorate" : "المحافظة"}: ${org.city} • ${isEn ? "Tasks" : "المهام المرتبطة"}: ${org.count}</div>
+              </div>
+              <a class="btn-secondary" href="task.html">${isEn ? "Add Task" : "إضافة مهمة"}</a>
+            </article>
+          `).join("")
+        : `<p class="muted">${isEn ? "No registered businesses." : "لا توجد أنشطة مسجلة."}</p>`;
+    })();
+  </script>
+  <script src="supabase-client.js"></script>
+<script src="account-privacy.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const file = window.location.pathname.split("/").pop() || "profile.html";
+    if (typeof renderChrome === "function") {
+      renderChrome(file);
+    }
+    if (typeof masarRenderAccountPrivacyView === "function") {
+      masarRenderAccountPrivacyView({
+        profileId: "account-profile",
+        tasksId: "account-tasks",
+        usersId: "account-users"
+      });
+    }
+  });
+</script>
+<script src="supabase-client.js"></script>
+<script src="ui.js"></script>
+<script src="account-privacy.js"></script>
+</body>
+</html>

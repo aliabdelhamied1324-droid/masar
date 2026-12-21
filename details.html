@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masar — Task Details</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card" id="box"></section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    (function () {
+      if (typeof renderChrome === "function") {
+        renderChrome("opportunities.html");
+      }
+
+      const isEn = typeof getLang === "function" && getLang() === "en";
+      const safeEscape = typeof escapeHtml === "function" ? escapeHtml : (v) => String(v ?? "");
+      const params = new URLSearchParams(location.search);
+      const all = typeof getAllTasks === "function" ? getAllTasks() : [];
+      const task = (typeof getTaskById === "function" ? getTaskById(params.get("id")) : null) || all[0] || null;
+      const box = document.getElementById("box");
+
+      const STATUS_LABELS = {
+        "متاحة": isEn ? "Available" : "متاحة",
+        "منشورة": isEn ? "Published" : "منشورة",
+        "قيد التنفيذ": isEn ? "In Progress" : "قيد التنفيذ",
+        "مكتملة": isEn ? "Completed" : "مكتملة"
+      };
+
+      const CITY_LABELS = {
+        "أسيوط": isEn ? "Assiut" : "أسيوط",
+        "سوهاج": isEn ? "Sohag" : "سوهاج"
+      };
+
+      const TYPE_LABELS = {
+        "مهمة مدفوعة": isEn ? "Paid Task" : "مهمة مدفوعة",
+        "تدريب عملي": isEn ? "Practical Internship" : "تدريب عملي"
+      };
+
+      const DEMO_TEXT_EN = {
+        "demo-1": {
+          title: "Product Page Layout for Clothing Shop",
+          description: "Rearrange product photos and unify descriptions for the winter season.",
+          ownerName: "Nile Store",
+          budget: "800 EGP"
+        },
+        "demo-2": {
+          title: "Weekly Inventory Sheet Organization",
+          description: "Build an inventory tracking sheet and calculate branch shortages.",
+          ownerName: "Valley Library",
+          budget: "Certificate + Stipend"
+        }
+      };
+
+      if (!box) return;
+
+      if (!task) {
+        box.innerHTML = `<h1>${isEn ? "No opportunity available" : "لا توجد فرصة متاحة حالياً"}</h1>`;
+        return;
+      }
+
+      const demoEn = isEn && DEMO_TEXT_EN[task.id] ? DEMO_TEXT_EN[task.id] : null;
+      const titleText = demoEn ? demoEn.title : task.title;
+      const descText = demoEn ? demoEn.description : task.description;
+      const ownerText = demoEn ? demoEn.ownerName : task.ownerName;
+      const budgetText = demoEn ? demoEn.budget : task.budget;
+      const cityText = CITY_LABELS[task.city] || task.city;
+      const typeText = TYPE_LABELS[task.type] || task.type;
+      const statusText = STATUS_LABELS[task.status] || task.status;
+
+      box.innerHTML = `
+        <h1>${safeEscape(titleText)}</h1>
+        <p class="muted">${safeEscape(cityText)} • ${safeEscape(typeText)} • ${safeEscape(budgetText)} • ${isEn ? "Status" : "الحالة"}: ${safeEscape(statusText)}</p>
+        <p>${safeEscape(descText)}</p>
+        <p>${isEn ? "Organization" : "الجهة"}: <a href="business.html">${safeEscape(ownerText)}</a></p>
+        <form id="applyForm" class="form-grid">
+          <label>
+            ${isEn ? "Short note about your readiness" : "نبذة مختصرة عن جاهزيتك"}
+            <textarea id="note" rows="3" placeholder="${isEn ? "Share your experience or expected delivery..." : "اكتب خبرتك أو موعد التسليم المتوقع..."}"></textarea>
+          </label>
+          <label>
+            ${isEn ? "CV / Portfolio Link (http or https)" : "رابط السيرة الذاتية أو البورتفوليو (http أو https)"}
+            <input type="url" id="cvLink" placeholder="https://..." />
+          </label>
+          <label>
+            ${isEn ? "Attach CV File (PDF, DOC, DOCX — max 2MB)" : "إرفاق ملف CV (PDF, DOC, DOCX — بحد أقصى 2MB)"}
+            <input type="file" id="cvFile" accept=".pdf,.doc,.docx,application/pdf" />
+          </label>
+          <button class="btn-primary" type="submit">${isEn ? "Apply for Opportunity" : "تقديم على الفرصة"}</button>
+        </form>
+        <p id="msg" class="feedback"></p>
+      `;
+
+      const form = document.getElementById("applyForm");
+      const msg = document.getElementById("msg");
+      const allowedExt = [".pdf", ".doc", ".docx"];
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const noteVal = document.getElementById("note").value;
+        const linkVal = document.getElementById("cvLink").value.trim();
+        const fileInput = document.getElementById("cvFile");
+        const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+        let validLink = "";
+        if (linkVal) {
+          if (!/^https?:\/\//i.test(linkVal)) {
+            msg.textContent = isEn
+              ? "CV link must start with http:// or https://."
+              : "رابط الـ CV يجب أن يبدأ بـ http:// أو https://.";
+            return;
+          }
+          validLink = linkVal;
+        }
+
+        const cvMeta = { link: validLink, fileName: "", fileSizeKb: 0 };
+
+        if (file) {
+          const lowerName = file.name.toLowerCase();
+          const hasValidExt = allowedExt.some((ext) => lowerName.endsWith(ext));
+          if (!hasValidExt) {
+            msg.textContent = isEn
+              ? "Only PDF, DOC, or DOCX files are allowed."
+              : "المسموح فقط ملفات بصيغة PDF أو DOC أو DOCX.";
+            return;
+          }
+
+          const maxBytes = 2 * 1024 * 1024;
+          if (file.size > maxBytes) {
+            msg.textContent = isEn
+              ? "CV file size must not exceed 2MB."
+              : "حجم ملف الـ CV يجب ألا يتجاوز 2 ميجابايت.";
+            return;
+          }
+
+          cvMeta.fileName = file.name;
+          cvMeta.fileSizeKb = Math.max(1, Math.round(file.size / 1024));
+        }
+
+        if (!cvMeta.link && !cvMeta.fileName) {
+          msg.textContent = isEn
+            ? "Please attach a valid CV file or enter a CV/portfolio link."
+            : "يرجى إرفاق ملف CV صالح أو إدخال رابط السيرة الذاتية/البورتفوليو.";
+          return;
+        }
+
+        const res = applyToTask(task.id, noteVal, cvMeta);
+        msg.textContent = res.ok
+          ? (isEn ? "Your application and CV details have been recorded." : "تم تسجيل تقديمك وبيانات الـ CV بنجاح.")
+          : res.error;
+      });
+    })();
+  </script>
+</body>
+</html>

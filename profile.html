@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masar — Student Profile</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card">
+      <h1 id="studentName"></h1>
+      <p class="muted" id="studentRole"></p>
+      <p id="studentBio"></p>
+    </section>
+
+    <section class="card">
+      <h2 id="appsTitle"></h2>
+      <div id="appsList" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    (function () {
+      if (typeof renderChrome === "function") {
+        renderChrome("profile.html");
+      }
+
+      const isEn = typeof getLang === "function" && getLang() === "en";
+      const safeEscape = typeof escapeHtml === "function"
+        ? escapeHtml
+        : (v) => String(v ?? "");
+
+      const user = typeof getCurrentUser === "function"
+        ? getCurrentUser()
+        : { userId: "guest", name: "User", role: "student" };
+
+      const displayName = user.userId === "shop-1" && isEn ? "Nile Store" : user.name;
+
+      const nameEl = document.getElementById("studentName");
+      const roleEl = document.getElementById("studentRole");
+      const bioEl = document.getElementById("studentBio");
+      const appsTitleEl = document.getElementById("appsTitle");
+      const listEl = document.getElementById("appsList");
+
+      if (nameEl) {
+        nameEl.textContent = isEn ? `Profile: ${displayName}` : `ملف: ${displayName}`;
+      }
+      if (roleEl) {
+        roleEl.textContent = isEn
+          ? `Current role: ${user.role} — ID: ${user.userId}`
+          : `الدور الحالي: ${user.role} — المعرف: ${user.userId}`;
+      }
+      if (bioEl) {
+        bioEl.textContent = isEn
+          ? "Major: Mathematical Statistics & Programming — Assiut & Sohag | Skills: HTML5, CSS3, JavaScript, C++, introductory data analysis."
+          : "التخصص: إحصاء رياضي وبرمجة — أسيوط وسوهاج | المهارات: HTML5, CSS3, JavaScript, C++, تحليل بيانات أولي.";
+      }
+      if (appsTitleEl) {
+        appsTitleEl.textContent = isEn ? "Submitted Applications" : "الطلبات المقدّمة على الفرص";
+      }
+
+      if (!listEl) return;
+
+      const allApps = typeof getApplications === "function" ? getApplications() : [];
+      const allTasks = typeof getAllTasks === "function" ? getAllTasks() : [];
+      const taskMap = new Map(allTasks.map((t) => [t.id, t]));
+
+      function canViewApplication(app) {
+        if (!app) return false;
+        if (user.role === "admin") return true;
+        if (user.role === "student") return app.studentId === user.userId;
+        if (user.role === "owner") {
+          const task = taskMap.get(app.taskId);
+          if (!task) return false;
+          return task.ownerId === user.userId || task.ownerName === user.name;
+        }
+        return false;
+      }
+
+      const visibleApps = allApps.filter(canViewApplication);
+
+      if (!visibleApps.length) {
+        listEl.innerHTML = `<p class="muted">${
+          isEn
+            ? "No applications visible for your current role."
+            : "لا توجد طلبات متاحة للعرض لصلاحيتك الحالية."
+        }</p>`;
+        return;
+      }
+
+      listEl.innerHTML = visibleApps.map((a) => {
+        const cv = a && a.cv ? a.cv : null;
+        const hasCv = cv && (cv.fileName || cv.link);
+        const safeLink = cv && cv.link && /^https?:\/\//i.test(cv.link) ? cv.link : "";
+        const cvParts = [];
+
+        if (cv && cv.fileName) {
+          cvParts.push(
+            safeEscape(cv.fileName) + (cv.fileSizeKb ? ` (${safeEscape(cv.fileSizeKb)} KB)` : "")
+          );
+        }
+        if (safeLink) {
+          cvParts.push(
+            `<a href="${safeEscape(safeLink)}" target="_blank" rel="noopener noreferrer">${
+              isEn ? "CV / Portfolio Link" : "رابط الـ CV / البورتفوليو"
+            }</a>`
+          );
+        }
+
+        const cvLine = hasCv
+          ? `<div class="muted">${isEn ? "CV" : "السيرة الذاتية"}: ${cvParts.join(" • ")}</div>`
+          : "";
+
+        return `
+          <article class="task-item">
+            <div>
+              <strong>${safeEscape(a.taskTitle || a.taskId)}</strong>
+              <div class="muted">${isEn ? "Applicant" : "المتقدم"}: ${safeEscape(a.studentName)} • ${isEn ? "Status" : "الحالة"}: ${safeEscape(a.status)}</div>
+              <div class="muted">${safeEscape(a.note)}</div>
+              ${cvLine}
+            </div>
+          </article>
+        `;
+      }).join("");
+    })();
+  </script>
+  <script src="supabase-client.js"></script>
+<script src="account-privacy.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const file = window.location.pathname.split("/").pop() || "profile.html";
+    if (typeof renderChrome === "function") {
+      renderChrome(file);
+    }
+    if (typeof masarRenderAccountPrivacyView === "function") {
+      masarRenderAccountPrivacyView({
+        profileId: "account-profile",
+        tasksId: "account-tasks",
+        usersId: "account-users"
+      });
+    }
+  });
+</script>
+<script src="supabase-client.js"></script>
+<script src="ui.js"></script>
+<script src="account-privacy.js"></script>
+</body>
+</html>

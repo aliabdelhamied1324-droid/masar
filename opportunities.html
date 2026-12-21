@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masar — Opportunities</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="masar-header"></div>
+
+  <main class="container">
+    <section class="card">
+      <h1 id="pageTitle"></h1>
+      <div class="filters">
+        <input type="search" id="q" />
+        <select id="city">
+          <option value="all" id="allCities"></option>
+          <option value="أسيوط" id="cityAssiut"></option>
+          <option value="سوهاج" id="citySohag"></option>
+        </select>
+        <select id="type">
+          <option value="all" id="allTypes"></option>
+          <option value="مهمة مدفوعة" id="typePaid"></option>
+          <option value="تدريب عملي" id="typeIntern"></option>
+        </select>
+      </div>
+      <div id="list" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="masar-footer"></div>
+
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    renderChrome("opportunities.html");
+    const isEn = getLang() === "en";
+
+    document.getElementById("pageTitle").textContent = isEn ? "Explore Opportunities & Internships" : "استكشاف الفرص والتدريبات";
+    document.getElementById("q").placeholder = isEn ? "Search by task or business..." : "ابحث بعنوان مهمة أو جهة...";
+    document.getElementById("allCities").textContent = isEn ? "All Governorates" : "كل المحافظات";
+    document.getElementById("cityAssiut").textContent = isEn ? "Assiut" : "أسيوط";
+    document.getElementById("citySohag").textContent = isEn ? "Sohag" : "سوهاج";
+    document.getElementById("allTypes").textContent = isEn ? "All Types" : "كل الأنواع";
+    document.getElementById("typePaid").textContent = isEn ? "Paid Task" : "مهمة مدفوعة";
+    document.getElementById("typeIntern").textContent = isEn ? "Internship" : "تدريب عملي";
+
+    const q = document.getElementById("q");
+    const city = document.getElementById("city");
+    const type = document.getElementById("type");
+    const list = document.getElementById("list");
+
+    function render() {
+      const term = q.value.trim().toLowerCase();
+      const filtered = getAllTasks().filter((task) => {
+        const okCity = city.value === "all" || task.city === city.value;
+        const okType = type.value === "all" || task.type === type.value;
+        const hay = `${task.title} ${task.ownerName} ${task.description}`.toLowerCase();
+        const okTerm = !term || hay.includes(term);
+        return okCity && okType && okTerm;
+      });
+
+      list.innerHTML = filtered.length
+        ? filtered.map((task) => `
+            <article class="task-item">
+              <div>
+                <strong>${escapeHtml(task.title)}</strong>
+                <div class="muted">${escapeHtml(task.city)} • ${escapeHtml(task.type)} • ${escapeHtml(task.budget)} • ${escapeHtml(task.ownerName)}</div>
+              </div>
+              <a class="btn-secondary" href="details.html?id=${encodeURIComponent(task.id)}">${escapeHtml(t("detailsBtn"))}</a>
+            </article>
+          `).join("")
+        : `<p class="muted">${isEn ? "No matching opportunities found." : "لا توجد فرص مطابقة للبحث الحالي."}</p>`;
+    }
+
+    q.addEventListener("input", render);
+    city.addEventListener("change", render);
+    type.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>
